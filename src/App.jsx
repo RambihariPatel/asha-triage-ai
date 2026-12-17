@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import ProtectedRoute from './components/ProtectedRoute';
 import Login from './pages/Login';
@@ -14,6 +14,15 @@ import SOSButton from './components/SOSButton';
 import { LanguageProvider } from './contexts/LanguageContext';
 
 function App() {
+  // Sync persisted dark mode on initial mount (covers public pages like /login and 404)
+  useEffect(() => {
+    if (localStorage.getItem('asha_dark_mode') === 'true') {
+      document.body.classList.add('dark');
+    } else {
+      document.body.classList.remove('dark');
+    }
+  }, []);
+
   return (
     <LanguageProvider>
       <BrowserRouter>
@@ -34,10 +43,9 @@ function App() {
             <Route path="/analytics" element={<Analytics />} />
             <Route path="/protocols" element={<EmergencyProtocols />} />
 
-            {/* Backward compatibility route mapping */}
+            {/* Backward compatibility & alias route mappings */}
+            <Route path="/emergency-protocols" element={<Navigate to="/protocols" replace />} />
             <Route path="/referral/:id" element={<PatientDetail />} />
-
-            {/* Optional Redirect for old dashboard paths */}
             <Route
               path="/dashboard/referrals"
               element={<Navigate to="/" replace />}

@@ -3,14 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import { Key, Globe, WifiOff, Wifi, Save, ArrowLeft, CheckCircle } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
-import { useLanguage } from '../contexts/LanguageContext';
+import { useLanguage } from '../contexts/useLanguage';
 
 const Settings = () => {
   const navigate = useNavigate();
   const { t, language, setLanguage } = useLanguage();
   const [apiKey, setApiKey] = useState('');
   const [offlineMode, setOfflineMode] = useState(false);
-  
+
   // UI feedback states
   const [showSavedToast, setShowSavedToast] = useState(false);
 
@@ -21,29 +21,27 @@ const Settings = () => {
 
     setApiKey(savedKey);
     setOfflineMode(savedOffline);
-    setOfflineMode(savedOffline);
   }, []);
 
   const handleSaveSettings = (e) => {
     e.preventDefault();
     localStorage.setItem('gemini_api_key', apiKey.trim());
     localStorage.setItem('triage_offline_mode', offlineMode ? 'true' : 'false');
-    localStorage.setItem('triage_offline_mode', offlineMode ? 'true' : 'false');
-    
+
     // Dispatch a custom event to notify Navbar of connection state changes
     window.dispatchEvent(new Event('storage'));
 
     setShowSavedToast(true);
     setTimeout(() => {
       setShowSavedToast(false);
-    }, 2000);
+    }, 2500);
   };
 
   return (
     <div className="app-layout-page">
       <Navbar />
-      
-      <div className="settings-page-wrapper">
+
+      <main className="settings-page-wrapper">
         {/* Back navigation */}
         <div style={{ marginBottom: '1.5rem' }}>
           <button onClick={() => navigate('/')} className="btn-secondary" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -61,7 +59,7 @@ const Settings = () => {
           </div>
 
           {showSavedToast && (
-            <div className="login-alert-error" style={{ backgroundColor: 'var(--triage-green-bg)', borderColor: 'var(--triage-green-border)', color: 'var(--triage-green-text)' }}>
+            <div className="login-alert-error" role="status" style={{ backgroundColor: 'var(--triage-green-bg)', borderColor: 'var(--triage-green-border)', color: 'var(--triage-green-text)' }}>
               <CheckCircle size={18} />
               <span>{t('Configuration saved successfully!', { hi: 'सेटिंग्स सफलतापूर्वक सहेजी गईं!', te: 'సెట్టింగ్‌లు విజయవంతంగా సేవ్ చేయబడ్డాయి!' })}</span>
             </div>
@@ -70,7 +68,7 @@ const Settings = () => {
           <form onSubmit={handleSaveSettings} style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
             {/* 1. Gemini API Key */}
             <div className="settings-field-group">
-              <label className="settings-field-label">
+              <label className="settings-field-label" htmlFor="gemini-api-key-input">
                 <Key size={18} className="brand-icon" />
                 {t('Gemini API Key', { hi: 'जेमिनी API कुंजी (Gemini API Key)', te: 'జెమిని API కీ' })}
               </label>
@@ -78,6 +76,7 @@ const Settings = () => {
                 {t('Enter your Google AI Gemini API Key. This enables deep diagnostic reasoning, red flag checks, and translations.', { hi: 'अपनी Google AI Gemini API कुंजी दर्ज करें। यह उन्नत निदान और अनुवाद को सक्षम बनाता है।', te: 'మీ Google AI జెమిని API కీని నమోదు చేయండి.' })}
               </p>
               <input
+                id="gemini-api-key-input"
                 type="password"
                 placeholder="AIzaSy..."
                 value={apiKey}
@@ -90,9 +89,29 @@ const Settings = () => {
               </p>
             </div>
 
+            {/* 2. Regional Language Preference */}
+            <div className="settings-field-group">
+              <label className="settings-field-label" htmlFor="regional-language-select">
+                <Globe size={18} className="brand-icon" />
+                {t('Regional Language', { hi: 'क्षेत्रीय भाषा', te: 'ప్రాంతీయ భాష' })}
+              </label>
+              <p className="settings-field-desc">
+                {t('Choose the display and default voice guidance language for ASHA workers.', { hi: 'आशा कार्यकर्ताओं के लिए डिस्प्ले और डिफ़ॉल्ट ऑडियो भाषा चुनें।', te: 'ASHA కార్యకర్తల కోసం ప్రదర్శన మరియు వాయిస్ గైడెన్స్ భాషను ఎంచుకోండి.' })}
+              </p>
+              <select
+                id="regional-language-select"
+                value={language}
+                onChange={(e) => setLanguage(e.target.value)}
+                className="field-text-input"
+                style={{ marginTop: '0.5rem', cursor: 'pointer' }}
+              >
+                <option value="en">English</option>
+                <option value="hi">हिन्दी (Hindi)</option>
+                <option value="te">తెలుగు (Telugu)</option>
+              </select>
+            </div>
 
-
-            {/* 2. Offline Mode Simulation */}
+            {/* 3. Offline Mode Simulation */}
             <div className="settings-field-group">
               <label className="settings-field-label">
                 {offlineMode ? <WifiOff size={18} style={{ color: 'var(--triage-orange-text)' }} /> : <Wifi size={18} style={{ color: 'var(--color-success)' }} />}
@@ -101,7 +120,7 @@ const Settings = () => {
               <p className="settings-field-desc">
                 {t('Simulate operating in remote hilly or rural terrain where cellular networks are unavailable. Triage will run fully client-side using local decision trees.', { hi: 'ग्रामीण क्षेत्रों की तरह बिना इंटरनेट के काम करने का परीक्षण करें।', te: 'గ్రామీణ ప్రాంతాల వలె ఇంటర్నెట్ లేకుండా పని చేయడాన్ని పరీక్షించండి.' })}
               </p>
-              
+
               <label className="switch-control-label">
                 <input
                   type="checkbox"
@@ -127,7 +146,7 @@ const Settings = () => {
             </div>
           </form>
         </div>
-      </div>
+      </main>
 
       <Footer />
     </div>

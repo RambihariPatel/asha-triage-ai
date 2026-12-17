@@ -3,13 +3,11 @@ import { useNavigate } from 'react-router-dom';
 import { 
   Heart, 
   Thermometer, 
-  User, 
   Volume2, 
   Mic, 
   MicOff, 
   AlertTriangle, 
   CheckCircle, 
-  Clock, 
   ArrowLeft, 
   ChevronRight, 
   ChevronLeft, 
@@ -20,16 +18,41 @@ import {
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import { runAITriage } from '../utils/geminiApi';
-import { useLanguage } from '../contexts/LanguageContext';
+import { useLanguage } from '../contexts/useLanguage';
+import { getStoredPatients, saveStoredPatients } from '../utils/patientStorage';
 
-// Predefined symptoms for quick selection/testing
+// Predefined symptoms for quick selection/testing with realistic matching vitals
 const QUICK_SYMPTOMS = [
-  { label: "Chest Pain & Left Arm Numbness (RED)", text: "Patient is experiencing severe compressing chest pain that radiates to the left arm and neck. Shortness of breath is present." },
-  { label: "High Fever & Stiff Neck (RED)", text: "Patient has a high fever of 103.5 F, severe headache, and is complaining of a stiff neck when trying to look down." },
-  { label: "Vomiting Everything & Weakness (ORANGE)", text: "Child is running a high fever, is vomiting everything she eats or drinks, and shows signs of extreme weakness and dry mouth." },
-  { label: "Snake Bite on Ankle (RED)", text: "Patient was bitten by an unidentified snake on the left ankle 30 minutes ago. There is swelling and moderate pain." },
-  { label: "Persistent Diarrhea (YELLOW)", text: "Patient has passed watery stools 5 times since morning. Mild stomach cramps, but is able to drink ORS water and is stable." },
-  { label: "Mild Cough & Cold (GREEN)", text: "Patient has a mild cough, runny nose, and throat irritation for 2 days. No breathing difficulties, no fever." }
+  {
+    label: "Chest Pain & Left Arm Numbness (RED)",
+    text: "Patient is experiencing severe compressing chest pain that radiates to the left arm and neck. Shortness of breath is present.",
+    vitals: { temperature: "98.6", heartRate: "110", systolic: "145", diastolic: "95" }
+  },
+  {
+    label: "High Fever & Stiff Neck (RED)",
+    text: "Patient has a high fever of 103.5 F, severe headache, and is complaining of a stiff neck when trying to look down.",
+    vitals: { temperature: "103.2", heartRate: "105", systolic: "115", diastolic: "75" }
+  },
+  {
+    label: "Vomiting Everything & Weakness (ORANGE)",
+    text: "Child is running a high fever, is vomiting everything she eats or drinks, and shows signs of extreme weakness and dry mouth.",
+    vitals: { temperature: "101.8", heartRate: "115", systolic: "95", diastolic: "60" }
+  },
+  {
+    label: "Snake Bite on Ankle (RED)",
+    text: "Patient was bitten by an unidentified snake on the left ankle 30 minutes ago. There is swelling and moderate pain.",
+    vitals: { temperature: "98.9", heartRate: "120", systolic: "110", diastolic: "70" }
+  },
+  {
+    label: "Persistent Diarrhea (YELLOW)",
+    text: "Patient has passed watery stools 5 times since morning. Mild stomach cramps, but is able to drink ORS water and is stable.",
+    vitals: { temperature: "99.8", heartRate: "95", systolic: "108", diastolic: "68" }
+  },
+  {
+    label: "Mild Cough & Cold (GREEN)",
+    text: "Patient has a mild cough, runny nose, and throat irritation for 2 days. No breathing difficulties, no fever.",
+    vitals: { temperature: "98.8", heartRate: "76", systolic: "120", diastolic: "80" }
+  }
 ];
 
 const TriageSession = () => {
@@ -62,15 +85,19 @@ const TriageSession = () => {
   // Diagnostic State
   const [loading, setLoading] = useState(false);
   const [triageResult, setTriageResult] = useState(null);
+  const [formError, setFormError] = useState('');
   
   // Audio playback state
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
-  const [audioLanguage, setAudioLanguage] = useState('en');
+  const [audioLanguage, setAudioLanguage] = useState(language);
+
+  useEffect(() => {
+    setAudioLanguage(language);
+  }, [language]);
 
   useEffect(() => {
     // Load config
     setApiKey(localStorage.getItem('gemini_api_key') || '');
-    setAudioLanguage(language);
     setOfflineMode(localStorage.getItem('triage_offline_mode') === 'true');
 
     // Initialize Web Speech Recognition API if available
@@ -79,7 +106,7 @@ const TriageSession = () => {
       const rec = new SpeechRecognition();
       rec.continuous = false;
       rec.interimResults = false;
-      rec.lang = 'en-IN'; // Indian English accent fits well, can also do hi-IN
+      rec.lang = 'en-IN';
 
       rec.onstart = () => {
         setIsListening(true);
@@ -102,71 +129,59 @@ const TriageSession = () => {
 
       setRecognition(rec);
     }
+
+    return () => {
+      window.speechSynthesis?.cancel();
+    };
   }, []);
 
   // Voice recognition toggle
   const toggleSpeechRecognition = () => {
     if (!recognition) {
-      alert("Speech recognition is not supported in this browser. Please type symptoms manually.");
+      setFormError(t(
+        "Speech recognition is not supported in this browser. Please type symptoms manually.",
+        {
+          hi: "इस ब्राउज़र में वॉयस इनपुट समर्थित नहीं है। कृपया लक्षण टाइप करें।",
+          te: "ఈ బ్రౌజర్‌లో వాయిస్ ఇన్‌పుట్ సపోర్ట్ చేయబడదు. దయచేసి లక్షణాలను టైప్ చేయండి."
+        }
+      ));
       return;
     }
 
+    setFormError('');
     if (isListening) {
       recognition.stop();
     } else {
+      recognition.lang = language === 'hi' ? 'hi-IN' : language === 'te' ? 'te-IN' : 'en-IN';
       recognition.start();
     }
   };
 
   // Quick symptom autocomplete handler
-  const handleQuickSymptom = (text) => {
-    setSymptoms(text);
-    // Auto-adjust vitals to match symptoms for realistic demo
-    if (text.includes("Chest Pain")) {
-      setHeartRate("110");
-      setSystolic("145");
-      setDiastolic("95");
-      setTemperature("98.6");
-    } else if (text.includes("Stiff Neck")) {
-      setTemperature("103.2");
-      setHeartRate("105");
-      setSystolic("115");
-      setDiastolic("75");
-    } else if (text.includes("Vomiting Everything")) {
-      setTemperature("101.8");
-      setHeartRate("115");
-      setSystolic("95");
-      setDiastolic("60");
-    } else if (text.includes("Snake Bite")) {
-      setHeartRate("120");
-      setSystolic("110");
-      setDiastolic("70");
-      setTemperature("98.9");
-    } else if (text.includes("Diarrhea")) {
-      setTemperature("99.8");
-      setHeartRate("95");
-      setSystolic("108");
-      setDiastolic("68");
-    } else if (text.includes("Mild Cough")) {
-      setTemperature("98.8");
-      setHeartRate("76");
-      setSystolic("120");
-      setDiastolic("80");
+  const handleQuickSymptom = (quickItem) => {
+    setSymptoms(quickItem.text);
+    setFormError('');
+    if (quickItem.vitals) {
+      setTemperature(quickItem.vitals.temperature);
+      setHeartRate(quickItem.vitals.heartRate);
+      setSystolic(quickItem.vitals.systolic);
+      setDiastolic(quickItem.vitals.diastolic);
     }
   };
 
   // Run triage assessment
   const handleDiagnose = async () => {
+    setFormError('');
     if (!patientName.trim()) {
-      alert("Please enter the patient's name.");
+      setFormError(t("Please enter the patient's name.", { hi: "कृपया मरीज का नाम दर्ज करें।", te: "దయచేసి రోగి పేరును నమోదు చేయండి." }));
       return;
     }
     if (!age || parseFloat(age) <= 0) {
-      alert("Please enter a valid age.");
+      setFormError(t("Please enter a valid age.", { hi: "कृपया मान्य उम्र दर्ज करें।", te: "దయచేసి చెల్లుబాటు అయ్యే వయస్సును నమోదు చేయండి." }));
       return;
     }
     if (!symptoms.trim()) {
-      alert("Please describe patient symptoms or select a quick option.");
+      setFormError(t("Please describe patient symptoms or select a quick option.", { hi: "कृपया मरीज के लक्षण लिखें या कोई त्वरित विकल्प चुनें।", te: "దయచేసి రోగి లక్షణాలను వివరించండి లేదా శీఘ్ర ఎంపికను ఎంచుకోండి." }));
       return;
     }
 
@@ -193,10 +208,10 @@ const TriageSession = () => {
 
   // Audio Guidance Speech Synthesis
   const handleSpeakInstructions = () => {
-    if (!triageResult) return;
+    if (!triageResult || !('speechSynthesis' in window)) return;
 
     if (isPlayingAudio) {
-      window.speechSynthesis.cancel();
+      window.speechSynthesis?.cancel();
       setIsPlayingAudio(false);
       return;
     }
@@ -245,8 +260,8 @@ const TriageSession = () => {
 
     const newCase = {
       id: 'PAT-' + Math.floor(100000 + Math.random() * 900000),
-      name: patientName,
-      age: parseInt(age),
+      name: patientName.trim(),
+      age: parseFloat(age),
       gender: gender,
       vitals: {
         temperature,
@@ -254,18 +269,18 @@ const TriageSession = () => {
         systolic,
         diastolic
       },
-      symptoms: symptoms,
+      symptoms: symptoms.trim(),
       triageResult: triageResult,
       date: new Date().toLocaleDateString('en-CA'), // YYYY-MM-DD format
       syncStatus: offlineMode ? 'pending' : 'synced'
     };
 
-    const existingPatients = JSON.parse(localStorage.getItem('asha_patients') || '[]');
-    existingPatients.unshift(newCase); // add new case at the beginning
-    localStorage.setItem('asha_patients', JSON.stringify(existingPatients));
+    const existingPatients = getStoredPatients();
+    const updatedPatients = [newCase, ...existingPatients];
+    saveStoredPatients(updatedPatients);
 
     // Cancel speech if running
-    window.speechSynthesis.cancel();
+    window.speechSynthesis?.cancel();
 
     // Navigate back to home
     navigate('/');
@@ -299,12 +314,12 @@ const TriageSession = () => {
     <div className="app-layout-page">
       <Navbar />
 
-      <div className="triage-session-container">
+      <main className="triage-session-container">
         {/* Back Button */}
         <div style={{ marginBottom: '1.25rem' }}>
           <button 
             onClick={() => {
-              window.speechSynthesis.cancel();
+              window.speechSynthesis?.cancel();
               navigate('/');
             }} 
             className="btn-secondary" 
@@ -333,13 +348,20 @@ const TriageSession = () => {
           </div>
 
           <div className="triage-card-body">
+            {formError && (
+              <div className="login-alert-error" role="alert" style={{ marginBottom: '1.25rem' }}>
+                <AlertTriangle size={16} />
+                <span>{formError}</span>
+              </div>
+            )}
             
             {/* STEP 1: VITALS ENTRY */}
             {activeStep === 1 && (
               <div className="triage-form-grid">
                 <div className="triage-input-wrapper">
-                  <label className="field-label">{t('Patient Full Name *', {hi: 'मरीज का पूरा नाम *', te: 'రోగి పూర్తి పేరు *'})}</label>
+                  <label htmlFor="patient-name-input" className="field-label">{t('Patient Full Name *', {hi: 'मरीज का पूरा नाम *', te: 'రోగి పూర్తి పేరు *'})}</label>
                   <input
+                    id="patient-name-input"
                     type="text"
                     placeholder={t("e.g. Kamala Devi", {hi: "उदा. कमला देवी", te: "ఉదా. కమల దేవి"})}
                     value={patientName}
@@ -349,8 +371,9 @@ const TriageSession = () => {
                 </div>
 
                 <div className="triage-input-wrapper">
-                  <label className="field-label">{t('Age (in Years) *', {hi: 'उम्र (वर्षों में) *', te: 'వయస్సు (సంవత్సరాల్లో) *'})}</label>
+                  <label htmlFor="patient-age-input" className="field-label">{t('Age (in Years) *', {hi: 'उम्र (वर्षों में) *', te: 'వయస్సు (సంవత్సరాల్లో) *'})}</label>
                   <input
+                    id="patient-age-input"
                     type="number"
                     placeholder="e.g. 45"
                     value={age}
@@ -360,8 +383,9 @@ const TriageSession = () => {
                 </div>
 
                 <div className="triage-input-wrapper">
-                  <label className="field-label">{t('Gender', {hi: 'लिंग', te: 'లింగం'})}</label>
+                  <label htmlFor="patient-gender-select" className="field-label">{t('Gender', {hi: 'लिंग', te: 'లింగం'})}</label>
                   <select
+                    id="patient-gender-select"
                     value={gender}
                     onChange={(e) => setGender(e.target.value)}
                     className="triage-select-element"
@@ -472,7 +496,7 @@ const TriageSession = () => {
                       <button
                         key={index}
                         type="button"
-                        onClick={() => handleQuickSymptom(qs.text)}
+                        onClick={() => handleQuickSymptom(qs)}
                         className="btn-secondary"
                         style={{ padding: '0.35rem 0.65rem', fontSize: '0.75rem', borderRadius: '4px' }}
                       >
@@ -526,7 +550,7 @@ const TriageSession = () => {
                       <button 
                         type="button"
                         onClick={() => {
-                          window.speechSynthesis.cancel();
+                          window.speechSynthesis?.cancel();
                           setIsPlayingAudio(false);
                           setAudioLanguage('en');
                         }}
@@ -546,7 +570,7 @@ const TriageSession = () => {
                       <button 
                         type="button"
                         onClick={() => {
-                          window.speechSynthesis.cancel();
+                          window.speechSynthesis?.cancel();
                           setIsPlayingAudio(false);
                           setAudioLanguage('hi');
                         }}
@@ -566,7 +590,7 @@ const TriageSession = () => {
                       <button 
                         type="button"
                         onClick={() => {
-                          window.speechSynthesis.cancel();
+                          window.speechSynthesis?.cancel();
                           setIsPlayingAudio(false);
                           setAudioLanguage('te');
                         }}
@@ -669,10 +693,11 @@ const TriageSession = () => {
                 {activeStep === 1 && (
                   <button 
                     onClick={() => {
-                      if (!patientName.trim() || !age) {
-                        alert(t("Please fill in the Patient Name and Age before continuing.", {hi: "कृपया आगे बढ़ने से पहले मरीज का नाम और उम्र भरें।", te: "కొనసాగడానికి ముందు దయచేసి రోగి పేరు మరియు వయస్సును పూరించండి."}));
+                      if (!patientName.trim() || !age || parseFloat(age) <= 0) {
+                        setFormError(t("Please fill in the Patient Name and a valid Age before continuing.", {hi: "कृपया आगे बढ़ने से पहले मरीज का नाम और मान्य उम्र भरें।", te: "కొనసాగడానికి ముందు దయచేసి రోగి పేరు మరియు చెల్లుబాటు అయ్యే వయస్సును పూరించండి."}));
                         return;
                       }
+                      setFormError('');
                       setActiveStep(2);
                     }} 
                     className="btn-primary"
@@ -708,7 +733,7 @@ const TriageSession = () => {
             </div>
           )}
         </div>
-      </div>
+      </main>
 
       <Footer />
     </div>

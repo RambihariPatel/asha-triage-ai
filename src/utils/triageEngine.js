@@ -45,7 +45,7 @@ export const runLocalTriage = (vitals, symptoms = "") => {
     "chest pain", "heart attack", "difficulty breathing", "cannot breathe", 
     "shortness of breath", "unconscious", "passed out", "fainted", "unresponsive",
     "severe bleeding", "stiff neck", "paralysis", "stroke", "seizure", "fits", 
-    "poison", "snake bite", "choking", "suicidal"
+    "poison", "snake bite", "snake", "choking", "suicidal"
   ];
   if (containsAny(symptoms, redKeywords)) {
     isRed = true;
@@ -65,7 +65,7 @@ export const runLocalTriage = (vitals, symptoms = "") => {
 
   // Symptom Yellow Keywords
   const yellowKeywords = [
-    "vomiting", "diarrhea", "moderate pain", "persistent cough", "dizzy", "dizziness", 
+    "vomiting", "diarrhea", "watery stool", "loose stool", "stomach cramps", "moderate pain", "persistent cough", "dizzy", "dizziness", 
     "ear pain", "body rash", "urinary pain", "burning urination", "joint pain", "sprain"
   ];
   if (!isRed && !isOrange && (containsAny(symptoms, yellowKeywords) || temp >= 99.5 || hr >= 100)) {
@@ -264,7 +264,7 @@ export const runLocalTriage = (vitals, symptoms = "") => {
       te: [
         "తగినంత విశ్రాంతి మరియు గోరువెచ్చని ద్రవాలు తాగడం మంచిది.",
         "చిన్న గీతలు పడితే, సబ్బు మరియు నీటితో కడిగి, శుభ్రమైన కట్టు కట్టండి.",
-        "రోజుకు రెండుసార్లు శరీర ఉష్ణోग्रత మరియు లక్షణాలను గమనించండి."
+        "రోజుకు రెండుసార్లు శరీర ఉష్ణోగ్రత మరియు లక్షణాలను గమనించండి."
       ]
     };
 

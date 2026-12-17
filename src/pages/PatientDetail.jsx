@@ -11,11 +11,13 @@ import {
   ArrowLeft, 
   Sparkles,
   Clock,
-  Check
+  Check,
+  FileText
 } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
-import { useLanguage } from '../contexts/LanguageContext';
+import { useLanguage } from '../contexts/useLanguage';
+import { getStoredPatients } from '../utils/patientStorage';
 
 const PatientDetail = () => {
   const { id } = useParams();
@@ -27,7 +29,7 @@ const PatientDetail = () => {
 
   useEffect(() => {
     // Load patient data from localStorage
-    const patients = JSON.parse(localStorage.getItem('asha_patients') || '[]');
+    const patients = getStoredPatients();
     const foundPatient = patients.find(p => p.id === id);
     setPatient(foundPatient);
 
@@ -35,12 +37,19 @@ const PatientDetail = () => {
     setAudioLanguage(language);
   }, [id, language]);
 
+  // Cancel speech synthesis on unmount
+  useEffect(() => {
+    return () => {
+      window.speechSynthesis?.cancel();
+    };
+  }, []);
+
   // Audio instructions playback
   const handleSpeakInstructions = () => {
-    if (!patient || !patient.triageResult) return;
+    if (!patient || !patient.triageResult || !('speechSynthesis' in window)) return;
 
     if (isPlayingAudio) {
-      window.speechSynthesis.cancel();
+      window.speechSynthesis?.cancel();
       setIsPlayingAudio(false);
       return;
     }
@@ -125,13 +134,13 @@ const PatientDetail = () => {
     <div className="app-layout-page">
       <Navbar />
 
-      <div className="patient-detail-page-container">
+      <main className="patient-detail-page-container">
         
-        {/* Back navigation control */}
-        <div>
+        {/* Back navigation & Export action */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
           <button 
             onClick={() => {
-              window.speechSynthesis.cancel();
+              window.speechSynthesis?.cancel();
               navigate('/');
             }} 
             className="btn-secondary" 
@@ -139,6 +148,18 @@ const PatientDetail = () => {
           >
             <ArrowLeft size={16} />
             {t('Back to Patients Log', { hi: 'मरीजों की सूची पर वापस जाएं', te: 'రోగుల జాబితాకు తిరిగి వెళ్లండి' })}
+          </button>
+
+          <button
+            onClick={() => {
+              window.speechSynthesis?.cancel();
+              navigate(`/patient/${patient.id}/export`);
+            }}
+            className="btn-primary"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}
+          >
+            <FileText size={16} />
+            {t('Export / Print Report', { hi: 'रिपोर्ट निर्यात / प्रिंट करें', te: 'నివేదికను ఎగుమతి / ప్రింట్ చేయండి' })}
           </button>
         </div>
 
@@ -248,7 +269,7 @@ const PatientDetail = () => {
                 <button 
                   type="button"
                   onClick={() => {
-                    window.speechSynthesis.cancel();
+                    window.speechSynthesis?.cancel();
                     setIsPlayingAudio(false);
                     setAudioLanguage('en');
                   }}
@@ -268,7 +289,7 @@ const PatientDetail = () => {
                 <button 
                   type="button"
                   onClick={() => {
-                    window.speechSynthesis.cancel();
+                    window.speechSynthesis?.cancel();
                     setIsPlayingAudio(false);
                     setAudioLanguage('hi');
                   }}
@@ -288,7 +309,7 @@ const PatientDetail = () => {
                 <button 
                   type="button"
                   onClick={() => {
-                    window.speechSynthesis.cancel();
+                    window.speechSynthesis?.cancel();
                     setIsPlayingAudio(false);
                     setAudioLanguage('te');
                   }}
@@ -352,7 +373,7 @@ const PatientDetail = () => {
           </div>
         </div>
 
-      </div>
+      </main>
 
       <Footer />
     </div>

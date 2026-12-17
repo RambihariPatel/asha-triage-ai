@@ -1,10 +1,5 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-
-const LanguageContext = createContext();
-
-export const useLanguage = () => {
-  return useContext(LanguageContext);
-};
+import React, { useState, useEffect } from 'react';
+import { LanguageContext } from './useLanguage';
 
 export const LanguageProvider = ({ children }) => {
   // Load saved language from localStorage or default to 'en'

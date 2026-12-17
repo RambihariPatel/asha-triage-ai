@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import Cookies from 'js-cookie';
-import { Home, Settings, LogOut, Activity, Globe, Menu, X, Moon, Sun } from 'lucide-react';
-import { useLanguage } from '../contexts/LanguageContext';
+import { Home, Settings, LogOut, Activity, Globe, Menu, X, Moon, Sun, Shield } from 'lucide-react';
+import { useLanguage } from '../contexts/useLanguage';
 
 const Navbar = () => {
   const navigate = useNavigate();
@@ -41,7 +41,7 @@ const Navbar = () => {
 
   const handleLogout = () => {
     // Clear speech synthesis if playing
-    window.speechSynthesis.cancel();
+    window.speechSynthesis?.cancel();
     Cookies.remove('jwt_token');
     navigate('/login');
   };
@@ -57,7 +57,7 @@ const Navbar = () => {
         </Link>
         
         {/* Navigation & Connection Status Badge */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}>
           {/* Language Switcher */}
           <div className="navbar-lang-switcher" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', backgroundColor: 'var(--bg-surface-elevated)', padding: '0.3rem 0.6rem', borderRadius: '50px', border: '1px solid var(--border-light)' }}>
             <Globe size={16} style={{ color: 'var(--primary-solid)' }} />
@@ -129,6 +129,14 @@ const Navbar = () => {
             >
               <Activity size={18} />
               <span className="navbar-nav-label-desktop">{t('Analytics', {hi: 'विश्लेषण', te: 'విశ్లేషణ'})}</span>
+            </Link>
+
+            <Link 
+              to="/protocols" 
+              className={`navbar-link ${location.pathname === '/protocols' ? 'active' : ''}`}
+            >
+              <Shield size={18} />
+              <span className="navbar-nav-label-desktop">{t('Protocols', {hi: 'प्रोटोकॉल', te: 'ప్రోటోకాల్స్'})}</span>
             </Link>
 
             <Link 
@@ -212,6 +220,16 @@ const Navbar = () => {
           >
             <Activity size={18} />
             <span>{t('Analytics', {hi: 'विश्लेषण', te: 'విశ్లేషణ'})}</span>
+          </Link>
+
+          <Link 
+            to="/protocols" 
+            className={`navbar-link ${location.pathname === '/protocols' ? 'active' : ''}`}
+            onClick={() => setIsMenuOpen(false)}
+            style={{ justifyContent: 'flex-start', padding: '0.75rem 1rem' }}
+          >
+            <Shield size={18} />
+            <span>{t('Protocols', {hi: 'प्रोटोकॉल', te: 'ప్రోటోకాల్స్'})}</span>
           </Link>
 
           <Link 

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate, Navigate } from 'react-router-dom';
 import Cookies from 'js-cookie';
 import { AlertCircle, Activity } from 'lucide-react';
-import { useLanguage } from '../contexts/LanguageContext';
+import { useLanguage } from '../contexts/useLanguage';
 
 const Login = () => {
   const navigate = useNavigate();
@@ -29,6 +29,9 @@ const Login = () => {
 
     setLoading(true);
 
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 5000);
+
     try {
       // 1. Try hitting the API first (assessment requirements)
       const response = await fetch('https://v9fes04dwf.execute-api.eu-north-1.amazonaws.com/api/auth/signin', {
@@ -36,19 +39,20 @@ const Login = () => {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email: email.trim(), password }),
+        signal: controller.signal,
       });
 
       const result = await response.json();
 
       if (response.ok && result?.data?.token) {
-        Cookies.set('jwt_token', result.data.token);
+        Cookies.set('jwt_token', result.data.token, { expires: 7 });
         navigate('/');
       } else {
         // Fallback to local authentication if API credentials mismatch but match mock admin details
         if (email.trim() === 'admin@example.com' && password === 'admin123') {
           console.log("Remote API auth rejected, using local admin fallback.");
-          Cookies.set('jwt_token', 'local-mock-token-asha-triage-123');
+          Cookies.set('jwt_token', 'local-mock-token-asha-triage-123', { expires: 7 });
           navigate('/');
         } else {
           setErrorMessage(result?.message || t('Invalid email or password', {hi: 'अमान्य ईमेल या पासवर्ड', te: 'చెల్లని ఇమెయిల్ లేదా పాస్‌వర్డ్'}));
@@ -58,12 +62,13 @@ const Login = () => {
       console.warn("Network error during API auth. Attempting local fallback auth.", err);
       // 2. Local Fallback authentication (Crucial for offline/hackathon stability)
       if (email.trim() === 'admin@example.com' && password === 'admin123') {
-        Cookies.set('jwt_token', 'local-mock-token-asha-triage-123');
+        Cookies.set('jwt_token', 'local-mock-token-asha-triage-123', { expires: 7 });
         navigate('/');
       } else {
         setErrorMessage(t('Connection failed, and credentials do not match admin defaults.', {hi: 'कनेक्शन विफल रहा, और क्रेडेंशियल एडमिन से मेल नहीं खाते हैं।', te: 'కనెక్షన్ విఫలమైంది మరియు ఆధారాలు అడ్మిన్ డిఫాల్ట్‌లతో సరిపోలడం లేదు.'}));
       }
     } finally {
+      clearTimeout(timeoutId);
       setLoading(false);
     }
   };
@@ -132,9 +137,25 @@ const Login = () => {
 
         {/* Credentials Helper for Evaluators */}
         <div className="login-credentials-helper">
-          <p style={{ fontWeight: '600', marginBottom: '0.25rem' }}>{t('Demo Credentials:', {hi: 'डेमो क्रेडेंशियल:', te: 'డెమో ఆధారాలు:'})}</p>
-          <p>{t('Email:', {hi: 'ईमेल:', te: 'ఇమెయిల్:'})} <code>admin@example.com</code></p>
-          <p>{t('Password:', {hi: 'पासवर्ड:', te: 'పాస్‌వర్డ్:'})} <code>admin123</code></p>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <div>
+              <p style={{ fontWeight: '600', marginBottom: '0.25rem' }}>{t('Demo Credentials:', {hi: 'डेमो क्रेडेंशियल:', te: 'డెమో ఆధారాలు:'})}</p>
+              <p>{t('Email:', {hi: 'ईमेल:', te: 'ఇమెయిల్:'})} <code>admin@example.com</code></p>
+              <p>{t('Password:', {hi: 'पासवर्ड:', te: 'పాస్‌వర్డ్:'})} <code>admin123</code></p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setEmail('admin@example.com');
+                setPassword('admin123');
+                setErrorMessage('');
+              }}
+              className="btn-secondary"
+              style={{ padding: '0.4rem 0.75rem', fontSize: '0.78rem' }}
+            >
+              {t('Auto-Fill', {hi: 'ऑटो-फ़िल', te: 'ఆటో-ఫిల్'})}
+            </button>
+          </div>
         </div>
 
       </div>

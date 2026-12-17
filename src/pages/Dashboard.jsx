@@ -1,175 +1,84 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { 
-  Plus, 
-  Search, 
-  ArrowUpDown, 
-  RefreshCw, 
-  AlertTriangle, 
-  CheckCircle, 
-  Clock, 
-  User, 
-  Users, 
-  Activity, 
-  Check
+import { useNavigate, useLocation } from 'react-router-dom';
+import {
+  Plus,
+  Search,
+  ArrowUpDown,
+  RefreshCw,
+  AlertTriangle,
+  CheckCircle,
+  Clock,
+  Users,
+  Check,
+  X
 } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
-import { useLanguage } from '../contexts/LanguageContext';
-
-// Initial mock data to prepopulate on first load
-const INITIAL_PATIENTS = [
-  {
-    id: 'PAT-829402',
-    name: 'Suresh Kumar',
-    age: 52,
-    gender: 'Male',
-    vitals: { temperature: '98.6', heartRate: '110', systolic: '145', diastolic: '95' },
-    symptoms: 'Patient is experiencing severe compressing chest pain that radiates to the left arm and neck. Shortness of breath is present.',
-    triageResult: {
-      triageColor: 'RED',
-      conditionPossibilities: 'High suspicion of Acute Coronary Syndrome (Myocardial Infarction / Heart Attack).',
-      firstAidInstructions: [
-        'Keep patient calm, absolutely sitting or resting.',
-        'Do not let them walk or climb stairs.',
-        'If not allergic, chew an aspirin tablet immediately.',
-        'Prepare for immediate transfer to tertiary cardiac care center.'
-      ],
-      redFlags: ['Loss of consciousness', 'Gasping for breath', 'Profuse sweating & cold skin'],
-      translatedSummary: {
-        en: 'RED Status: Emergency cardiac chest pain. Urgent intervention required.',
-        hi: 'गंभीर स्थिति (RED): दिल का दौरा पड़ने की आशंका। मरीज को तुरंत आपातकालीन चिकित्सा सहायता प्रदान करें।',
-        te: 'తీవ్రమైన పరిస్థితి (RED): గుండెపోటు అనుమానం. రోగిని వెంటనే అత్యవసర చికిత్సకు తరలించండి.'
-      }
-    },
-    date: '2026-07-16',
-    syncStatus: 'synced'
-  },
-  {
-    id: 'PAT-205938',
-    name: 'Meena Patel',
-    age: 28,
-    gender: 'Female',
-    vitals: { temperature: '103.2', heartRate: '105', systolic: '115', diastolic: '75' },
-    symptoms: 'Patient has a high fever of 103.2 F, severe throbbing headache, and complains of a stiff neck when looking down.',
-    triageResult: {
-      triageColor: 'RED',
-      conditionPossibilities: 'High risk of acute meningitis or central nervous system infection.',
-      firstAidInstructions: [
-        'Place cold damp cloths on forehead to reduce fever.',
-        'Keep in a quiet, dark room to minimize photophobia.',
-        'Keep hydrated with small sips of water.',
-        'Administer antipyretic (paracetamol) if allowed.'
-      ],
-      redFlags: ['Altered mental state or confusion', 'Seizure onset', 'Purple body spots'],
-      translatedSummary: {
-        en: 'RED Status: Stiff neck + high fever suggests meningitis risk. Immediate physician consult.',
-        hi: 'गंभीर स्थिति (RED): गर्दन में अकड़न और तेज बुखार दिमागी बुखार (meningitis) का संकेत हो सकता है। तुरंत अस्पताल ले जाएं।',
-        te: 'తీవ్రమైన పరిస్థితి (RED): మెడ బిగుతుగా ఉండటం మరియు అధిక జ్వరం మెనింజైటిస్‌ను సూచించవచ్చు. వెంటనే ఆసుపత్రికి తరలించండి.'
-      }
-    },
-    date: '2026-07-17',
-    syncStatus: 'pending' // Simulated offline pending case
-  },
-  {
-    id: 'PAT-495029',
-    name: 'Raju Prasad',
-    age: 4,
-    gender: 'Male',
-    vitals: { temperature: '101.8', heartRate: '115', systolic: '95', diastolic: '60' },
-    symptoms: 'Child is running a high fever, is vomiting everything she eats or drinks, and shows signs of extreme weakness and dry mouth.',
-    triageResult: {
-      triageColor: 'ORANGE',
-      conditionPossibilities: 'Severe dehydration due to acute gastroenteritis/fever. High risk in pediatric patient.',
-      firstAidInstructions: [
-        'Attempt small, frequent sips of ORS (Oral Rehydration Salts).',
-        'Use paracetamol syrup for fever control.',
-        'Keep child cool by sponge bath.',
-        'Do not force solid foods.'
-      ],
-      redFlags: ['Sunken eyes', 'Inability to drink or nurse', 'Extreme lethargy or unconsciousness'],
-      translatedSummary: {
-        en: 'ORANGE Status: High fever and vomiting in child with dehydration signs. Early triage needed.',
-        hi: 'अति गंभीर (ORANGE): बच्चे में बुखार और लगातार उल्टी होना निर्जलीकरण (dehydration) का खतरा है। त्वरित उपचार दें।',
-        te: 'తీవ్రత (ORANGE): పిల్లల్లో జ్వరం మరియు నిరంతర వాంతులు నిర్జలీకరణ ప్రమాదాన్ని పెంచుతాయి. త్వరగా డాక్టర్‌ని సంప్రదించండి.'
-      }
-    },
-    date: '2026-07-15',
-    syncStatus: 'synced'
-  },
-  {
-    id: 'PAT-104928',
-    name: 'Geeta Bai',
-    age: 60,
-    gender: 'Female',
-    vitals: { temperature: '98.8', heartRate: '76', systolic: '120', diastolic: '80' },
-    symptoms: 'Patient has a mild cough, runny nose, and throat irritation for 2 days. No breathing difficulties, no fever.',
-    triageResult: {
-      triageColor: 'GREEN',
-      conditionPossibilities: 'Common cold / mild upper respiratory tract irritation.',
-      firstAidInstructions: [
-        'Recommend warm saltwater gargles 3-4 times a day.',
-        'Advise absolute rest and drinking warm fluids (herbal teas, warm water).',
-        'Monitor temperature and breathing.'
-      ],
-      redFlags: ['Development of chest pain', 'Breathing difficulty', 'Fever develops above 101F'],
-      translatedSummary: {
-        en: 'GREEN Status: Mild cold/respiratory symptoms. Stable home-care management.',
-        hi: 'सामान्य (GREEN): हल्का सर्दी-जुकाम। मरीज स्थिर है, आराम करें और गुनगुना पानी पिएं।',
-        te: 'సాధారణం (GREEN): తేలికపాటి జలుబు. విశ్రాంతి తీసుకోండి మరియు వేడి నీరు తాగండి.'
-      }
-    },
-    date: '2026-07-17',
-    syncStatus: 'synced'
-  }
-];
+import { useLanguage } from '../contexts/useLanguage';
+import { getStoredPatients, saveStoredPatients } from '../utils/patientStorage';
 
 const Dashboard = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { t } = useLanguage();
 
   // Patients registry state
   const [patients, setPatients] = useState([]);
-  
+
   // UI filter states
   const [searchQuery, setSearchQuery] = useState('');
+  const [severityFilter, setSeverityFilter] = useState(() => location.state?.severityFilter || 'ALL');
   const [sortOrder, setSortOrder] = useState('desc'); // desc: Newest first, asc: Oldest first
   const [currentPage, setCurrentPage] = useState(1);
   const [syncing, setSyncing] = useState(false);
   const [syncMessage, setSyncMessage] = useState('');
   const [syncError, setSyncError] = useState('');
+  const [syncSuccess, setSyncSuccess] = useState('');
 
   // 1. Initialize registry on mount
   useEffect(() => {
-    let localPatients = localStorage.getItem('asha_patients');
-    if (!localPatients) {
-      localStorage.setItem('asha_patients', JSON.stringify(INITIAL_PATIENTS));
-      setPatients(INITIAL_PATIENTS);
-    } else {
-      setPatients(JSON.parse(localPatients));
-    }
+    setPatients(getStoredPatients());
   }, []);
+
+  // Apply filter passed via navigation state (e.g., from Analytics)
+  useEffect(() => {
+    if (location.state?.severityFilter) {
+      setSeverityFilter(location.state.severityFilter);
+      setCurrentPage(1);
+    }
+  }, [location.state]);
 
   // 2. Metrics calculation
   const totalTriaged = patients.length;
-  const emergencyCases = patients.filter(p => p.triageResult.triageColor === 'RED' || p.triageResult.triageColor === 'ORANGE').length;
-  const stableCases = patients.filter(p => p.triageResult.triageColor === 'YELLOW' || p.triageResult.triageColor === 'GREEN').length;
+  const emergencyCases = patients.filter(p => p.triageResult?.triageColor === 'RED' || p.triageResult?.triageColor === 'ORANGE').length;
+  const stableCases = patients.filter(p => p.triageResult?.triageColor === 'YELLOW' || p.triageResult?.triageColor === 'GREEN').length;
   const pendingSync = patients.filter(p => p.syncStatus === 'pending').length;
 
-  // Triage count break downs
-  const redCount = patients.filter(p => p.triageResult.triageColor === 'RED').length;
-  const orangeCount = patients.filter(p => p.triageResult.triageColor === 'ORANGE').length;
-  const yellowCount = patients.filter(p => p.triageResult.triageColor === 'YELLOW').length;
-  const greenCount = patients.filter(p => p.triageResult.triageColor === 'GREEN').length;
+  // Triage count breakdowns
+  const redCount = patients.filter(p => p.triageResult?.triageColor === 'RED').length;
+  const orangeCount = patients.filter(p => p.triageResult?.triageColor === 'ORANGE').length;
+  const yellowCount = patients.filter(p => p.triageResult?.triageColor === 'YELLOW').length;
+  const greenCount = patients.filter(p => p.triageResult?.triageColor === 'GREEN').length;
 
-  // 3. Search & Sort
+  const toggleSeverityFilter = (filterValue) => {
+    setSeverityFilter(prev => (prev === filterValue ? 'ALL' : filterValue));
+    setCurrentPage(1);
+  };
+
+  // 3. Search & Severity Filter
   const filteredPatients = patients.filter(p => {
-    const query = searchQuery.toLowerCase();
+    const color = p.triageResult?.triageColor?.toUpperCase() || '';
+    if (severityFilter === 'EMERGENCY' && color !== 'RED' && color !== 'ORANGE') return false;
+    if (severityFilter === 'STABLE' && color !== 'YELLOW' && color !== 'GREEN') return false;
+    if (['RED', 'ORANGE', 'YELLOW', 'GREEN'].includes(severityFilter) && color !== severityFilter) return false;
+
+    const query = searchQuery.trim().toLowerCase();
+    if (!query) return true;
     return (
-      p.name.toLowerCase().includes(query) ||
-      p.id.toLowerCase().includes(query) ||
-      p.symptoms.toLowerCase().includes(query) ||
-      p.triageResult.triageColor.toLowerCase().includes(query)
+      (p.name || '').toLowerCase().includes(query) ||
+      (p.id || '').toLowerCase().includes(query) ||
+      (p.symptoms || '').toLowerCase().includes(query) ||
+      color.toLowerCase().includes(query)
     );
   });
 
@@ -201,43 +110,57 @@ const Dashboard = () => {
     const isOffline = localStorage.getItem('triage_offline_mode') === 'true';
 
     if (isOffline) {
-      setSyncError("Cannot sync. AshaTriage is in simulated Offline Mode. Turn off Offline Mode in Settings to sync data.");
-      setTimeout(() => setSyncError(''), 4000);
+      setSyncSuccess('');
+      setSyncError(t(
+        "Cannot sync. AshaTriage is in simulated Offline Mode. Turn off Offline Mode in Settings to sync data.",
+        {
+          hi: "सिंक नहीं हो सका। आशा ट्राइएज ऑफ़लाइन मोड में है। डेटा सिंक करने के लिए सेटिंग्स में ऑफ़लाइन मोड बंद करें।",
+          te: "సింక్ చేయలేము. ఆశా ట్రయాజ్ ఆఫ్‌లైన్ మోడ్‌లో ఉంది. డేటాను సింక్ చేయడానికి సెట్టింగ్‌లలో ఆఫ్‌లైన్ మోడ్‌ను ఆఫ్ చేయండి."
+        }
+      ));
+      setTimeout(() => setSyncError(''), 4500);
       return;
     }
 
     if (pendingSync === 0) {
-      alert(t("All patient logs are already synced with the central health portal.", {
+      setSyncError('');
+      setSyncSuccess(t("All patient logs are already synced with the central health portal.", {
         hi: "सभी मरीज रिकॉर्ड्स पहले से ही केंद्रीय पोर्टल के साथ सिंक हैं।",
         te: "అన్ని రోగుల రికార్డులు ఇప్పటికే కేంద్ర పోర్టల్‌తో సింక్ చేయబడ్డాయి."
       }));
+      setTimeout(() => setSyncSuccess(''), 3500);
       return;
     }
 
+    setSyncError('');
+    setSyncSuccess('');
     setSyncing(true);
-    setSyncMessage("Connecting to National Health Database...");
+    setSyncMessage(t("Connecting to National Health Database...", {
+      hi: "राष्ट्रीय स्वास्थ्य डेटाबेस से जुड़ रहा है...",
+      te: "జాతీయ ఆరోగ్య డేటాబేస్‌కు కనెక్ట్ అవుతోంది..."
+    }));
 
     setTimeout(() => {
-      setSyncMessage("Syncing patient vitals, diagnostics, and AI assessments...");
+      setSyncMessage(t("Syncing patient vitals, diagnostics, and AI assessments...", {
+        hi: "मरीज के वाइटल्स, जांच और एआई आकलन सिंक हो रहे हैं...",
+        te: "రోగి వైటల్స్, నిర్ధారణలు మరియు AI అంచనాలను సింక్ చేస్తోంది..."
+      }));
       setTimeout(() => {
-        // Update all pending cases to synced
-        const updatedPatients = patients.map(p => {
-          if (p.syncStatus === 'pending') {
-            return { ...p, syncStatus: 'synced' };
-          }
-          return p;
-        });
+        const updatedPatients = patients.map(p => (
+          p.syncStatus === 'pending' ? { ...p, syncStatus: 'synced' } : p
+        ));
 
-        localStorage.setItem('asha_patients', JSON.stringify(updatedPatients));
+        saveStoredPatients(updatedPatients);
         setPatients(updatedPatients);
         setSyncing(false);
         setSyncMessage('');
-        alert(t("Offline patient logs synced successfully with the central portal!", {
+        setSyncSuccess(t("Offline patient logs synced successfully with the central portal!", {
           hi: "ऑफ़लाइन मरीजों का डेटा सफलतापूर्वक सिंक हो गया!",
           te: "ఆఫ్‌లైన్ రోగుల డేటా విజయవంతంగా సింక్ చేయబడింది!"
         }));
-      }, 1200);
-    }, 800);
+        setTimeout(() => setSyncSuccess(''), 4000);
+      }, 900);
+    }, 600);
   };
 
   const getSeverityBadgeClass = (color) => {
@@ -247,6 +170,14 @@ const Dashboard = () => {
       case 'YELLOW': return 'yellow';
       case 'GREEN': return 'green';
       default: return 'green';
+    }
+  };
+
+  const getActiveFilterLabel = () => {
+    switch (severityFilter) {
+      case 'EMERGENCY': return t('Emergency (RED / ORANGE)', { hi: 'आपातकाल (RED / ORANGE)', te: 'అత్యవసర (RED / ORANGE)' });
+      case 'STABLE': return t('Stable (YELLOW / GREEN)', { hi: 'स्थिर (YELLOW / GREEN)', te: 'స్థిరమైన (YELLOW / GREEN)' });
+      default: return `${severityFilter} ${t('Priority', { hi: 'प्राथमिकता', te: 'ప్రాధాన్యత' })}`;
     }
   };
 
@@ -268,9 +199,9 @@ const Dashboard = () => {
               })}
             </p>
           </div>
-          
+
           <div className="header-action-buttons">
-            <button 
+            <button
               onClick={handleSyncCases}
               disabled={syncing}
               className="btn-secondary"
@@ -278,8 +209,8 @@ const Dashboard = () => {
               <RefreshCw size={16} className={syncing ? "loading-spinner" : ""} />
               {syncing ? t('Syncing...', { hi: 'सिंक हो रहा है...', te: 'సింక్ అవుతోంది...' }) : `${t('Sync Offline Logs', { hi: 'ऑफ़लाइन डेटा सिंक करें', te: 'ఆఫ్‌లైన్ డేటాను సింక్ చేయండి' })} (${pendingSync})`}
             </button>
-            <button 
-              onClick={() => navigate('/triage')} 
+            <button
+              onClick={() => navigate('/triage')}
               className="btn-primary"
             >
               <Plus size={18} />
@@ -288,11 +219,26 @@ const Dashboard = () => {
           </div>
         </div>
 
-        {/* Sync error alert */}
+        {/* Sync feedback banners */}
         {syncError && (
-          <div className="login-alert-error">
+          <div className="login-alert-error" role="alert">
             <AlertTriangle size={18} />
             <span>{syncError}</span>
+          </div>
+        )}
+        {syncSuccess && (
+          <div
+            className="login-alert-error"
+            role="status"
+            style={{
+              backgroundColor: 'var(--triage-green-bg)',
+              borderColor: 'var(--triage-green-border)',
+              color: 'var(--triage-green-text)',
+              animation: 'fadeIn 0.25s ease'
+            }}
+          >
+            <CheckCircle size={18} />
+            <span>{syncSuccess}</span>
           </div>
         )}
 
@@ -332,7 +278,12 @@ const Dashboard = () => {
             </div>
           </div>
 
-          <div className="metric-card red-orange metric-card-clickable" onClick={() => { setSearchQuery('RED'); setCurrentPage(1); }} title="Filter emergency cases">
+          <div
+            className="metric-card red-orange metric-card-clickable"
+            onClick={() => toggleSeverityFilter('EMERGENCY')}
+            title="Filter emergency cases (RED & ORANGE)"
+            style={severityFilter === 'EMERGENCY' ? { borderColor: 'var(--color-error)', boxShadow: 'var(--shadow-md)' } : undefined}
+          >
             <div className="metric-card-info">
               <span className="metric-card-label">{t('Emergency (Red/Orange)', { hi: 'आपातकाल (लाल/नारंगी)', te: 'అత్యవసర (ఎరుపు/నారింజ)' })}</span>
               <span className="metric-card-value">{emergencyCases}</span>
@@ -342,7 +293,12 @@ const Dashboard = () => {
             </div>
           </div>
 
-          <div className="metric-card yellow-green metric-card-clickable" onClick={() => { setSearchQuery('GREEN'); setCurrentPage(1); }} title="Filter stable cases">
+          <div
+            className="metric-card yellow-green metric-card-clickable"
+            onClick={() => toggleSeverityFilter('STABLE')}
+            title="Filter stable cases (YELLOW & GREEN)"
+            style={severityFilter === 'STABLE' ? { borderColor: 'var(--color-success)', boxShadow: 'var(--shadow-md)' } : undefined}
+          >
             <div className="metric-card-info">
               <span className="metric-card-label">{t('Stable (Yellow/Green)', { hi: 'स्थिर (पीला/हरा)', te: 'స్థిరమైన (పసుపు/ఆకుపచ్చ)' })}</span>
               <span className="metric-card-value">{stableCases}</span>
@@ -365,19 +321,39 @@ const Dashboard = () => {
 
         {/* Triage Urgency Distribution Cards */}
         <section className="service-summary-grid">
-          <div className="summary-card-item red summary-card-clickable" onClick={() => { setSearchQuery('RED'); setCurrentPage(1); }} title="Filter RED cases">
+          <div
+            className="summary-card-item red summary-card-clickable"
+            onClick={() => toggleSeverityFilter('RED')}
+            title="Filter RED cases"
+            style={severityFilter === 'RED' ? { outline: '2px solid var(--triage-red-text)' } : undefined}
+          >
             <span className="summary-item-label">RED Priority</span>
             <span className="summary-item-value">{redCount} <span style={{ fontSize: '0.8rem', fontWeight: 'normal', color: 'var(--text-secondary)' }}>{t('Immediate', { hi: 'तुरंत', te: 'వెంటనే' })}</span></span>
           </div>
-          <div className="summary-card-item orange summary-card-clickable" onClick={() => { setSearchQuery('ORANGE'); setCurrentPage(1); }} title="Filter ORANGE cases">
+          <div
+            className="summary-card-item orange summary-card-clickable"
+            onClick={() => toggleSeverityFilter('ORANGE')}
+            title="Filter ORANGE cases"
+            style={severityFilter === 'ORANGE' ? { outline: '2px solid var(--triage-orange-text)' } : undefined}
+          >
             <span className="summary-item-label">ORANGE Priority</span>
             <span className="summary-item-value">{orangeCount} <span style={{ fontSize: '0.8rem', fontWeight: 'normal', color: 'var(--text-secondary)' }}>{t('Very Urgent', { hi: 'अति आवश्यक', te: 'అత్యవసరం' })}</span></span>
           </div>
-          <div className="summary-card-item yellow summary-card-clickable" onClick={() => { setSearchQuery('YELLOW'); setCurrentPage(1); }} title="Filter YELLOW cases">
+          <div
+            className="summary-card-item yellow summary-card-clickable"
+            onClick={() => toggleSeverityFilter('YELLOW')}
+            title="Filter YELLOW cases"
+            style={severityFilter === 'YELLOW' ? { outline: '2px solid var(--triage-yellow-text)' } : undefined}
+          >
             <span className="summary-item-label">YELLOW Priority</span>
             <span className="summary-item-value">{yellowCount} <span style={{ fontSize: '0.8rem', fontWeight: 'normal', color: 'var(--text-secondary)' }}>{t('Urgent', { hi: 'आवश्यक', te: 'అవసరం' })}</span></span>
           </div>
-          <div className="summary-card-item green summary-card-clickable" onClick={() => { setSearchQuery('GREEN'); setCurrentPage(1); }} title="Filter GREEN cases">
+          <div
+            className="summary-card-item green summary-card-clickable"
+            onClick={() => toggleSeverityFilter('GREEN')}
+            title="Filter GREEN cases"
+            style={severityFilter === 'GREEN' ? { outline: '2px solid var(--triage-green-text)' } : undefined}
+          >
             <span className="summary-item-label">GREEN Priority</span>
             <span className="summary-item-value">{greenCount} <span style={{ fontSize: '0.8rem', fontWeight: 'normal', color: 'var(--text-secondary)' }}>{t('Stable', { hi: 'स्थिर', te: 'స్థిరమైన' })}</span></span>
           </div>
@@ -423,6 +399,24 @@ const Dashboard = () => {
                   <ArrowUpDown size={14} className="sort-arrow-icon" />
                 </div>
               </div>
+
+              {(severityFilter !== 'ALL' || searchQuery.trim() !== '') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSeverityFilter('ALL');
+                    setSearchQuery('');
+                    setCurrentPage(1);
+                  }}
+                  className="btn-secondary"
+                  style={{ padding: '0.45rem 0.75rem', fontSize: '0.82rem', gap: '0.35rem' }}
+                >
+                  <X size={14} />
+                  {severityFilter !== 'ALL'
+                    ? `${t('Clear Filter', { hi: 'फ़िल्टर हटाएं', te: 'ఫిల్టర్ క్లియర్ చేయండి' })}: ${getActiveFilterLabel()}`
+                    : t('Clear Search', { hi: 'खोज साफ़ करें', te: 'శోధన క్లియర్ చేయండి' })}
+                </button>
+              )}
             </div>
           </div>
 
@@ -441,8 +435,8 @@ const Dashboard = () => {
               <tbody>
                 {paginatedPatients.length > 0 ? (
                   paginatedPatients.map(patient => (
-                    <tr 
-                      key={patient.id} 
+                    <tr
+                      key={patient.id}
                       onClick={() => navigate(`/patient/${patient.id}`)}
                       className="referrals-interactive-row"
                     >
@@ -459,8 +453,8 @@ const Dashboard = () => {
                         {patient.date.split('-').join('/')}
                       </td>
                       <td>
-                        <span className={`severity-badge ${getSeverityBadgeClass(patient.triageResult.triageColor)}`}>
-                          {patient.triageResult.triageColor}
+                        <span className={`severity-badge ${getSeverityBadgeClass(patient.triageResult?.triageColor)}`}>
+                          {patient.triageResult?.triageColor || 'GREEN'}
                         </span>
                       </td>
                       <td>
@@ -492,12 +486,13 @@ const Dashboard = () => {
               <span className="pagination-feedback-text">
                 Page <span>{currentPage}</span> of <span>{totalPages}</span>
               </span>
-              
+
               <div className="pagination-btn-group">
                 <button
                   onClick={() => handlePageChange(currentPage - 1)}
                   disabled={currentPage === 1}
                   className="pagination-button"
+                  style={{ width: 'auto', padding: '0 0.75rem' }}
                 >
                   {t('Prev', { hi: 'पिछला', te: 'మునుపటి' })}
                 </button>
@@ -505,6 +500,7 @@ const Dashboard = () => {
                   onClick={() => handlePageChange(currentPage + 1)}
                   disabled={currentPage === totalPages}
                   className="pagination-button"
+                  style={{ width: 'auto', padding: '0 0.75rem' }}
                 >
                   {t('Next', { hi: 'अगला', te: 'తదుపరి' })}
                 </button>

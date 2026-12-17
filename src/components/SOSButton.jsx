@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Phone, X, Siren, Shield, Heart, PhoneCall, AlertTriangle, Baby } from 'lucide-react';
-import { useLanguage } from '../contexts/LanguageContext';
+import { useLanguage } from '../contexts/useLanguage';
 
 const SOSButton = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -86,11 +86,11 @@ const SOSButton = () => {
         aria-label="Emergency SOS - Open helpline numbers"
         style={{
           position: 'fixed',
-          bottom: '28px',
-          right: '28px',
+          bottom: '20px',
+          right: '20px',
           zIndex: 9999,
-          width: '68px',
-          height: '68px',
+          width: '58px',
+          height: '58px',
           borderRadius: '50%',
           border: '3px solid rgba(255,255,255,0.3)',
           background: 'linear-gradient(135deg, #dc2626 0%, #b91c1c 50%, #991b1b 100%)',
@@ -157,7 +157,7 @@ const SOSButton = () => {
             alignItems: 'center',
             justifyContent: 'center',
             padding: '20px',
-            background: 'rgba(0, 0, 0, 0.6)',
+            background: 'rgba(0, 0, 0, 0.72)',
             backdropFilter: 'blur(12px)',
             WebkitBackdropFilter: 'blur(12px)',
             animation: 'sosOverlayFadeIn 0.25s ease-out',
@@ -170,10 +170,10 @@ const SOSButton = () => {
               maxWidth: '440px',
               maxHeight: '90vh',
               overflowY: 'auto',
-              background: 'linear-gradient(165deg, rgba(255,255,255,0.97) 0%, rgba(248,250,252,0.98) 100%)',
+              backgroundColor: 'var(--bg-surface)',
               borderRadius: '20px',
-              boxShadow: '0 25px 60px rgba(0,0,0,0.3), 0 0 0 1px rgba(255,255,255,0.1)',
-              animation: 'sosModalFadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1)',
+              boxShadow: '0 25px 60px rgba(0,0,0,0.45), 0 0 0 1px var(--border-color)',
+              animation: 'sosModalFadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1)',
               position: 'relative',
             }}
           >
@@ -182,7 +182,7 @@ const SOSButton = () => {
               style={{
                 background: 'linear-gradient(135deg, #dc2626 0%, #b91c1c 100%)',
                 borderRadius: '20px 20px 0 0',
-                padding: '24px 24px 20px',
+                padding: '18px 20px 14px',
                 position: 'relative',
                 overflow: 'hidden',
               }}
@@ -196,6 +196,7 @@ const SOSButton = () => {
                   background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.08), transparent)',
                   backgroundSize: '200% 100%',
                   animation: 'sosShimmer 3s linear infinite',
+                  pointerEvents: 'none',
                 }}
               />
 
@@ -208,6 +209,7 @@ const SOSButton = () => {
                   position: 'absolute',
                   top: '14px',
                   right: '14px',
+                  zIndex: 2,
                   width: '34px',
                   height: '34px',
                   borderRadius: '50%',
@@ -226,7 +228,7 @@ const SOSButton = () => {
                 <X size={18} strokeWidth={2.5} />
               </button>
 
-              <h2 style={{ margin: 0, fontSize: '1.3rem', fontWeight: 800, color: '#fff', position: 'relative' }}>
+              <h2 style={{ margin: 0, paddingRight: '40px', fontSize: '1.3rem', fontWeight: 800, color: '#fff', position: 'relative' }}>
                 🆘 {t('Emergency Helpline Numbers', {hi: 'आपातकालीन नंबर', te: 'అత్యవసర నంబర్‌లు'})}
               </h2>
               <p style={{ margin: '6px 0 0', fontSize: '0.9rem', color: 'rgba(255,255,255,0.85)', fontWeight: 500, position: 'relative' }}>
@@ -235,7 +237,7 @@ const SOSButton = () => {
             </div>
 
             {/* Emergency Numbers List */}
-            <div style={{ padding: '16px 20px 8px' }}>
+            <div style={{ padding: '12px 18px 6px' }}>
               {emergencyNumbers.map((item) => {
                 const IconComponent = item.icon;
                 return (
@@ -245,12 +247,12 @@ const SOSButton = () => {
                     style={{
                       display: 'flex',
                       alignItems: 'center',
-                      gap: '14px',
-                      padding: '14px 16px',
-                      marginBottom: '10px',
-                      borderRadius: '14px',
-                      border: `1.5px solid ${item.color}20`,
-                      background: `${item.color}08`,
+                      gap: '12px',
+                      padding: '10px 14px',
+                      marginBottom: '8px',
+                      borderRadius: '12px',
+                      border: `1.5px solid ${item.color}25`,
+                      background: `${item.color}10`,
                       textDecoration: 'none',
                       color: 'inherit',
                       transition: 'all 0.2s ease',
@@ -270,25 +272,25 @@ const SOSButton = () => {
                     {/* Icon circle */}
                     <div
                       style={{
-                        width: '44px',
-                        height: '44px',
-                        borderRadius: '12px',
-                        background: `${item.color}15`,
+                        width: '38px',
+                        height: '38px',
+                        borderRadius: '10px',
+                        background: `${item.color}18`,
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
                         flexShrink: 0,
                       }}
                     >
-                      <IconComponent size={22} color={item.color} strokeWidth={2} />
+                      <IconComponent size={20} color={item.color} strokeWidth={2} />
                     </div>
 
                     {/* Text */}
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#1e293b' }}>
+                      <div style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--text-primary)' }}>
                         {language === 'hi' ? item.labelHi : language === 'te' ? item.labelTe : item.labelEn}
                       </div>
-                      <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '1px' }}>
+                      <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '1px' }}>
                         {language === 'en' ? item.labelHi : item.labelEn}
                       </div>
                     </div>
@@ -315,16 +317,16 @@ const SOSButton = () => {
             </div>
 
             {/* Divider */}
-            <div style={{ height: '1px', background: 'linear-gradient(90deg, transparent, #e2e8f0, transparent)', margin: '4px 24px 16px' }} />
+            <div style={{ height: '1px', background: 'linear-gradient(90deg, transparent, var(--border-light), transparent)', margin: '4px 20px 12px' }} />
 
             {/* Quick Protocol Section */}
-            <div style={{ padding: '0 20px 22px' }}>
+            <div style={{ padding: '0 18px 16px' }}>
               <h3
                 style={{
                   margin: '0 0 12px',
                   fontSize: '0.85rem',
                   fontWeight: 700,
-                  color: '#64748b',
+                  color: 'var(--text-secondary)',
                   textTransform: 'uppercase',
                   letterSpacing: '1.2px',
                   display: 'flex',
@@ -337,7 +339,7 @@ const SOSButton = () => {
               </h3>
               <div style={{ display: 'flex', gap: '10px' }}>
                 <Link
-                  to="/emergency-protocols"
+                  to="/protocols"
                   onClick={() => setIsOpen(false)}
                   style={{
                     flex: 1,

@@ -14,24 +14,18 @@ import {
 } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
-import { useLanguage } from '../contexts/LanguageContext';
+import { useLanguage } from '../contexts/useLanguage';
+import { getStoredPatients } from '../utils/patientStorage';
 
 const Analytics = () => {
   const navigate = useNavigate();
-  const { t, language } = useLanguage();
+  const { t } = useLanguage();
   const [patients, setPatients] = useState([]);
   const [animated, setAnimated] = useState(false);
 
-  // Load patients from localStorage
+  // Load patients from localStorage (initialized with demo cases if empty)
   useEffect(() => {
-    const stored = localStorage.getItem('asha_patients');
-    if (stored) {
-      try {
-        setPatients(JSON.parse(stored));
-      } catch {
-        setPatients([]);
-      }
-    }
+    setPatients(getStoredPatients());
   }, []);
 
   // Trigger bar animation after mount
@@ -97,7 +91,9 @@ const Analytics = () => {
 
   // Most common triage level
   const triageCounts = { RED: redCount, ORANGE: orangeCount, YELLOW: yellowCount, GREEN: greenCount };
-  const mostCommonTriage = Object.entries(triageCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || 'N/A';
+  const mostCommonTriage = totalPatients > 0
+    ? (Object.entries(triageCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || 'N/A')
+    : 'N/A';
 
   // Risk insight text
   const getInsightText = () => {
@@ -336,7 +332,7 @@ const Analytics = () => {
         </div>
 
         {/* ═══ Section 1: Summary Stats ═══ */}
-        <section style={styles.statsGrid}>
+        <section className="overview-metrics-grid">
           {/* Total Patients */}
           <div
             style={styles.statCard}
@@ -357,7 +353,7 @@ const Analytics = () => {
           {/* Emergency Cases */}
           <div
             style={styles.statCard}
-            onClick={() => navigate('/')}
+            onClick={() => navigate('/', { state: { severityFilter: 'EMERGENCY' } })}
             title="View emergency cases on dashboard"
             onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-3px)'; e.currentTarget.style.boxShadow = 'var(--shadow-lg)'; e.currentTarget.style.borderColor = 'var(--color-error)'; }}
             onMouseLeave={e => { e.currentTarget.style.transform = ''; e.currentTarget.style.boxShadow = 'var(--shadow-sm)'; e.currentTarget.style.borderColor = 'var(--border-light)'; }}
@@ -375,7 +371,7 @@ const Analytics = () => {
           {/* Stable Cases */}
           <div
             style={styles.statCard}
-            onClick={() => navigate('/')}
+            onClick={() => navigate('/', { state: { severityFilter: 'STABLE' } })}
             title="View stable cases on dashboard"
             onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-3px)'; e.currentTarget.style.boxShadow = 'var(--shadow-lg)'; e.currentTarget.style.borderColor = 'var(--color-success)'; }}
             onMouseLeave={e => { e.currentTarget.style.transform = ''; e.currentTarget.style.boxShadow = 'var(--shadow-sm)'; e.currentTarget.style.borderColor = 'var(--border-light)'; }}

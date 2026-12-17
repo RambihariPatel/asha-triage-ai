@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   ArrowLeft, 
@@ -7,9 +7,6 @@ import {
   Flame, 
   Droplets, 
   Bug, 
-  Zap, 
-  Baby, 
-  Thermometer, 
   ChevronDown, 
   ChevronUp, 
   Phone, 
@@ -18,18 +15,24 @@ import {
 } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
-import { useLanguage } from '../contexts/LanguageContext';
+import { useLanguage } from '../contexts/useLanguage';
 
 const EmergencyProtocols = () => {
   const navigate = useNavigate();
-  const [expandedId, setExpandedId] = useState(null);
-  const [isPlayingAudio, setIsPlayingAudio] = useState(false);
+  const [expandedId, setExpandedId] = useState(1);
+  const [playingProtocolId, setPlayingProtocolId] = useState(null);
   const { t, language } = useLanguage();
   const [audioLanguage, setAudioLanguage] = useState(language);
 
-  React.useEffect(() => {
+  useEffect(() => {
     setAudioLanguage(language);
   }, [language]);
+
+  useEffect(() => {
+    return () => {
+      window.speechSynthesis?.cancel();
+    };
+  }, []);
 
   const protocols = [
     {
@@ -189,14 +192,18 @@ const EmergencyProtocols = () => {
   ];
 
   const handleSpeak = (protocol) => {
-    if (isPlayingAudio) {
-      window.speechSynthesis.cancel();
-      setIsPlayingAudio(false);
+    if (!('speechSynthesis' in window)) return;
+
+    if (playingProtocolId === protocol.id) {
+      window.speechSynthesis?.cancel();
+      setPlayingProtocolId(null);
       return;
     }
 
+    window.speechSynthesis?.cancel();
+
     let speechLang = "en-US";
-    let textToSpeak = `${protocol.title[audioLanguage]}. `;
+    let textToSpeak = `${protocol.title[audioLanguage] || protocol.title.en}. `;
     
     if (audioLanguage === 'hi') {
       speechLang = "hi-IN";
@@ -215,10 +222,10 @@ const EmergencyProtocols = () => {
     const voice = voices.find(v => v.lang.startsWith(speechLang) || v.lang.includes(speechLang));
     if (voice) utterance.voice = voice;
 
-    utterance.onend = () => setIsPlayingAudio(false);
-    utterance.onerror = () => setIsPlayingAudio(false);
+    utterance.onend = () => setPlayingProtocolId(null);
+    utterance.onerror = () => setPlayingProtocolId(null);
 
-    setIsPlayingAudio(true);
+    setPlayingProtocolId(protocol.id);
     window.speechSynthesis.speak(utterance);
   };
 
@@ -288,13 +295,17 @@ const EmergencyProtocols = () => {
         </div>
 
         {/* Audio Language Settings */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1.5rem', backgroundColor: 'var(--bg-surface)', padding: '1rem', borderRadius: 'var(--border-radius-sm)', border: '1px solid var(--border-light)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap', marginBottom: '1.5rem', backgroundColor: 'var(--bg-surface)', padding: '1rem', borderRadius: 'var(--border-radius-sm)', border: '1px solid var(--border-light)' }}>
           <span style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>{t('Audio Read Language:', { hi: 'ऑडियो सुनने की भाषा:', te: 'ఆడియో వినే భాష:' })}</span>
-          <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
             {['en', 'hi', 'te'].map(lang => (
               <button 
                 key={lang}
-                onClick={() => setAudioLanguage(lang)}
+                onClick={() => {
+                  window.speechSynthesis?.cancel();
+                  setPlayingProtocolId(null);
+                  setAudioLanguage(lang);
+                }}
                 style={{
                   padding: '0.4rem 1rem',
                   borderRadius: '50px',
@@ -345,10 +356,10 @@ const EmergencyProtocols = () => {
                   </div>
                   <div>
                     <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-                      {protocol.title.en}
+                      {protocol.title[language] || protocol.title.en}
                     </h3>
                     <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.95rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
-                      {protocol.title.hi}
+                      {language === 'en' ? protocol.title.hi : protocol.title.en}
                     </p>
                   </div>
                 </div>
@@ -379,7 +390,7 @@ const EmergencyProtocols = () => {
                       }}
                     >
                       <Volume2 size={18} />
-                      {isPlayingAudio ? t('Stop Reading', {hi: 'पढ़ना बंद करें', te: 'చదవడం ఆపు'}) : t(`Read Instructions`, {hi: 'निर्देश सुनें', te: 'సూచనలు వినండి'})}
+                      {playingProtocolId === protocol.id ? t('Stop Reading', {hi: 'पढ़ना बंद करें', te: 'చదవడం ఆపు'}) : t(`Read Instructions`, {hi: 'निर्देश सुनें', te: 'సూచనలు వినండి'})}
                     </button>
 
                     {/* First Aid Steps */}
